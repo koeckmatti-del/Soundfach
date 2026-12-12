@@ -183,7 +183,20 @@ textarea{padding:12px 14px;min-height:110px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:150px;z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--cream);color:var(--bg);border-radius:14px;padding:10px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 12px 30px rgb(0 0 0/.4);transition:opacity .25s,transform .3s var(--ease);max-width:calc(100% - 32px);font-size:15px;font-weight:500}
 .toast.in{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
-body.has-mini .toast{bottom:160px}
+body.has-mini .toast,body.has-free .toast{bottom:160px}
+.fbar{position:fixed;z-index:39;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));max-width:744px;margin:0 auto;border-radius:16px;background:var(--cream);color:var(--bg);display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 8px 10px;box-shadow:0 12px 30px -10px rgb(0 0 0/.6);overflow:hidden}
+.fbar[hidden]{display:none}
+.fbar .cov{width:44px;height:44px}
+.fbar b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar span.a{display:block;font-size:13px;color:#4b5570;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbar .ctl{display:flex;align-items:center}
+.fbar .ib{color:var(--bg)}
+.fbar .ib:hover{background:rgb(18 32 61/.1);color:var(--bg)}
+.fbar .prog{left:10px;right:10px;bottom:3px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--cream);color:var(--bg);margin-right:6px;vertical-align:1px}
+.amap{display:grid;gap:10px;margin:8px 0}
+.amap .f{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.amap select{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;font-size:16px}
 @media(max-width:520px){.add .btn{padding:0 14px}.hl{display:none}.pv{grid-template-columns:minmax(0,1fr) 44px}.pv .a,.pv .vid{grid-column:1}.phero{grid-template-columns:minmax(0,1fr)}.phero .mosaic{max-width:170px}.search{max-width:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -206,6 +219,13 @@ body.has-mini .toast{bottom:160px}
   <p class="hint">Wiedergabe über den offiziellen TikTok-Player. Der Ton wird automatisch eingeschaltet. Blockiert dein Browser das, tippe auf „Ton einschalten“.</p>
 </div>
 
+<div class="fbar" id="fbar" hidden aria-label="Freihändig-Player">
+  <span class="cov" id="fcov"></span>
+  <div><b id="ftitle"></b><span class="a" id="fartist"></span></div>
+  <div class="ctl"><button class="ib" id="fprev" aria-label="Vorheriger Sound"></button><button class="ib" id="fpp" aria-label="Abspielen oder pausieren"></button><button class="ib" id="fnext" aria-label="Nächster Sound"></button><button class="ib" id="fclose" aria-label="Player schließen"></button></div>
+  <div class="prog"><i id="fprog"></i></div>
+</div>
+<audio id="au" preload="auto" playsinline></audio>
 <div class="dock"><nav class="tabs" id="tabs" aria-label="Navigation"></nav></div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" type="button"></button></div>
@@ -260,7 +280,9 @@ function cover(id){
   return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h} 48% ${l+14}%)"/><stop offset="1" stop-color="hsl(${h+8} 55% ${l}%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#${g})"/>${art}${bars}</svg>`;
 }
 function mosaic(p){const ss=p.ids.map(byId).filter(Boolean).slice(0,4);if(ss.length<4)return`<div class="mosaic one">${cover(ss[0]?.id||p.id)}</div>`;return`<div class="mosaic">${ss.map(s=>cover(s.id)).join('')}</div>`}
-const canPlay=s=>!!s&&!!s.vid;
+const fileURL={};
+const hasAudio=s=>!!s&&!!s.audio&&!!fileURL[s.id];
+const canPlay=s=>!!s&&(!!s.vid||hasAudio(s));
 function fdate(iso){const d=new Date(iso);if(isNaN(d))return'';const a=new Date();a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((a-b)/DAY);if(n<=0)return'heute';if(n===1)return'gestern';if(n<7)return`vor ${n} Tagen`;return d.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}
 
 /* TikTok links */
@@ -292,8 +314,8 @@ const embedURL=vid=>`${TT}/player/v1/${vid}?autoplay=1&music_info=1&description=
 
 /* rows + views */
 function row(s){const p=canPlay(s);return`<div class="row${cur===s.id?' on':''}" data-id="${s.id}">
-<button class="cov" data-act="${p?'play':'detail'}" data-id="${s.id}" aria-label="${p?'Abspielen':'Video verknüpfen'}: ${esc(s.title)}">${cover(s.id)}<span class="ov">${ic(p?'play':'link')}</span></button>
-<button class="tx" data-act="detail" data-id="${s.id}"><b>${esc(s.title)}</b>${p?`<span>${esc(s.artist||'Unbekannt')} · ${fdate(s.added)}</span>`:`<span class="nv">Video verknüpfen, um abzuspielen</span>`}</button>
+<button class="cov" data-act="${p?'play':'detail'}" data-id="${s.id}" aria-label="${p?'Abspielen':'Video oder Audiodatei verknüpfen'}: ${esc(s.title)}">${cover(s.id)}<span class="ov">${ic(p?'play':'link')}</span></button>
+<button class="tx" data-act="detail" data-id="${s.id}"><b>${esc(s.title)}</b>${p?`<span>${hasAudio(s)?'<i class="tag" style="font-style:normal">Freihändig</i>':''}${esc(s.artist||'Unbekannt')} · ${fdate(s.added)}</span>`:`<span class="nv">Video oder Audiodatei verknüpfen</span>`}</button>
 <button class="ib fav${s.fav?' is':''}" data-act="fav" data-id="${s.id}" aria-label="Favorit" aria-pressed="${!!s.fav}">${ic('heart')}</button>
 <button class="ib" data-act="detail" data-id="${s.id}" aria-label="Mehr">${ic('more')}</button></div>`}
 const emptyArt=`<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="14" width="60" height="60" rx="12" fill="#23365d"/><circle cx="40" cy="44" r="18" fill="#f4ead5"/><circle cx="40" cy="44" r="4" fill="#12203d"/><rect x="50" y="6" width="60" height="60" rx="12" fill="#1a2a4c" stroke="#f4ead5" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M80 28v16M72 36h16" stroke="#f4ead5" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -302,7 +324,7 @@ function vStart(){
   return`<div class="top"><div class="brand">${LOGO}Soundfach</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
   <form class="add" id="addf"><input id="link" type="url" inputmode="url" placeholder="TikTok-Link einfügen" aria-label="TikTok-Link" autocomplete="off"><button class="btn pri" id="addb" aria-label="Hinzufügen">${ic('plus')}<span class="hl">Hinzufügen</span></button></form>
   <div id="aerr"></div>
-  <div class="links"><button class="lnk" data-act="how">So funktioniert das Abspielen</button><button class="lnk" data-act="more">Mehrere Links oder Datenexport</button></div></div>
+  <div class="links"><button class="lnk" data-act="how">So funktioniert das Abspielen</button><button class="lnk" data-act="more">Mehrere Links oder Datenexport</button>${S.sounds.length?'<button class="lnk" data-act="amap">Audiodateien zuordnen</button>':''}</div></div>
   ${S.sounds.length?`<div class="bar"><div class="chips"><button class="chip${flt==='all'?' on':''}" data-act="flt" data-f="all">Alle</button><button class="chip${flt==='fav'?' on':''}" data-act="flt" data-f="fav">Favoriten</button></div><label class="search">${ic('search')}<input id="q" type="search" placeholder="Suchen" value="${esc(q)}" aria-label="Sounds durchsuchen"></label></div><div id="list"></div>`
   :`<div class="empty">${emptyArt}<h2>Noch keine Sounds</h2><p class="mute">Öffne in TikTok ein Video mit dem Sound, tippe auf Teilen → Link kopieren und füge den Link oben ein. Dann spielt der Sound direkt hier.</p></div>`}`;
 }
@@ -320,7 +342,7 @@ function vPlaylist(id){
   const p=plById(id);if(!p)return`<a class="back" href="#playlists">${ic('back')}Playlists</a><div class="empty"><h2>Playlist nicht gefunden</h2></div>`;
   const ss=p.ids.map(byId).filter(Boolean);lastQueue=ss.map(s=>s.id);
   return`<a class="back" href="#playlists">${ic('back')}Playlists</a><div class="phero">${mosaic(p)}<div><p class="small mute">Playlist</p><h1>${esc(p.name)}</h1><p class="mute">${plural(ss.length,'Sound','Sounds')}</p>
-  <div class="acts">${ss.some(canPlay)?`<button class="btn cream" data-act="playpl" data-id="${esc(p.id)}">${ic('play')}Abspielen</button>`:''}${S.sounds.length?`<button class="btn" data-act="addto" data-id="${esc(p.id)}">${ic('plus')}Sounds</button>`:''}<button class="btn" data-act="renpl" data-id="${esc(p.id)}">Umbenennen</button><button class="btn danger" data-act="delpl" data-id="${esc(p.id)}">Löschen</button></div></div></div>
+  <div class="acts">${ss.some(hasAudio)?`<button class="btn cream" data-act="freepl" data-id="${esc(p.id)}">${ic('play')}Freihändig abspielen</button>`:''}${ss.some(canPlay)?`<button class="btn${ss.some(hasAudio)?'':' cream'}" data-act="playpl" data-id="${esc(p.id)}">${ss.some(hasAudio)?'':ic('play')}Alle abspielen</button>`:''}${ss.length?`<button class="btn" data-act="amap" data-id="${esc(p.id)}">Audiodateien</button>`:''}${S.sounds.length?`<button class="btn" data-act="addto" data-id="${esc(p.id)}">${ic('plus')}Sounds</button>`:''}<button class="btn" data-act="renpl" data-id="${esc(p.id)}">Umbenennen</button><button class="btn danger" data-act="delpl" data-id="${esc(p.id)}">Löschen</button></div></div></div>
   ${ss.length?`<div class="rows">${ss.map(row).join('')}</div>`:`<div class="empty"><h2>Noch leer</h2><p class="mute">${S.sounds.length?'Füge Sounds aus deiner Bibliothek hinzu.':'Füge zuerst auf Start einen Sound hinzu.'}</p>${S.sounds.length?`<button class="btn cream" data-act="addto" data-id="${esc(p.id)}">Sounds hinzufügen</button>`:`<a class="btn cream" href="#start">Zu Start</a>`}</div>`}`;
 }
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('playlist-'))return{v:'pl',id:h.slice(9)};return{v:h==='playlists'?'playlists':'start'}}
@@ -379,6 +401,7 @@ function reviewSheet(items){
 function howSheet(){openM(`<div class="mhead"><h2>So funktioniert das Abspielen</h2>${xb}</div>
   <p>Soundfach spielt Sounds über den <b>offiziellen TikTok-Player</b>. Den gibt es nur für Videos, nicht für einzelne Sounds. Deshalb braucht jeder Sound ein Video, in dem er läuft.</p>
   <div class="box" style="margin-top:14px"><div><b>1.</b> In TikTok den Sound öffnen und ein Video wählen, das ihn verwendet (oder dein gespeichertes Video).<br><b>2.</b> Teilen → Link kopieren.<br><b>3.</b> Hier oben einfügen und den Namen des Sounds eintragen.</div></div>
+  <p style="margin-top:14px"><b>Freihändig:</b> Hängst du bei einem Sound eine eigene Audiodatei an, läuft er ohne Antippen mit Ton, auch bei gesperrtem Bildschirm, und du kannst mit den AirPods weiterspringen.</p>
   <p class="note">Ein reiner Sound-Link (…/music/…) wird gespeichert, spielt aber erst, wenn du ein Video verknüpfst. TikTok-Audio wird nicht heruntergeladen. Eine direkte Verbindung zu deinem TikTok-Konto gibt es nicht, weil TikTok dafür keine Schnittstelle für gespeicherte Sounds anbietet.</p>
   <div class="mfoot"><button class="btn cream" data-act="close">Verstanden</button></div>`)}
 function parseExport(text){
@@ -405,6 +428,7 @@ function detail(id){
   <div class="field"><label for="dt">Name</label><input class="inp" id="dt" required maxlength="120" value="${esc(s.title)}"></div>
   <div class="field"><label for="da">Ersteller</label><input class="inp" id="da" maxlength="80" value="${esc(s.artist)}" placeholder="Unbekannt"></div>
   <div class="field"><label for="dv">Video zum Abspielen</label><input class="inp" id="dv" type="url" value="${esc(s.video)}" placeholder="https://www.tiktok.com/@…/video/…"${s.vid?'':' autofocus'}><small>${s.vid?'Verknüpft. Der Sound spielt direkt in Soundfach.':'Kopiere in TikTok den Link eines Videos, das diesen Sound verwendet.'}</small></div>
+  <div class="field"><label>Freihändig (eigene Audiodatei)</label><div class="box"><div>${s.audio?(fileURL[s.id]?'<b>'+esc(s.aname||'Audiodatei')+'</b><br>Läuft durchgehend mit Ton, mit AirPods steuerbar und bei gesperrtem Bildschirm.':'Die Datei fehlt auf diesem Gerät. Bitte erneut hinzufügen.'):'Füge ein Lied hinzu, das du als Datei besitzt. Dann läuft der Sound ohne Antippen, auch mit gesperrtem Bildschirm.'}</div><span class="btn upl">${s.audio?'Ersetzen':'Audiodatei hinzufügen'}<input type="file" id="dau" accept="audio/*,.mp3,.m4a,.aac,.wav" aria-label="Audiodatei hinzufügen"></span>${s.audio?'<button type="button" class="btn danger" id="darm">Entfernen</button>':''}</div></div>
   <div class="field"><label for="du">Sound-Link (optional)</label><input class="inp" id="du" type="url" value="${esc(s.url)}" placeholder="https://www.tiktok.com/music/…"></div>
   <div class="field"><label>Playlists</label>${S.pls.length?`<div class="checks">${S.pls.map(p=>`<label class="ck"><input type="checkbox" value="${esc(p.id)}"${p.ids.includes(id)?' checked':''}><span><b>${esc(p.name)}</b></span></label>`).join('')}</div>`:`<small class="mute">Noch keine Playlists. Lege unter „Playlists“ eine an.</small>`}</div>
   <p class="small mute">Hinzugefügt ${fdate(s.added)}</p>
@@ -416,10 +440,13 @@ function detail(id){
       el.querySelectorAll('.ck input').forEach(cb=>{const p=plById(cb.value);if(!p)return;if(cb.checked&&!p.ids.includes(id))p.ids.push(id);if(!cb.checked)p.ids=p.ids.filter(x=>x!==id)});
       closeM();refresh();if(cur===id)paintStage();toast(msg,s.vid&&cur!==id?'Abspielen':null,()=>play(id))};
     el.querySelector('#ddel').onclick=()=>{closeM();del(id)};
+    el.querySelector('#dau').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(await saveAudio(s,f)){save();closeM();render(true);toast('Audiodatei gespeichert – läuft jetzt freihändig','Abspielen',()=>play(id))}};
+    const rm=el.querySelector('#darm');if(rm)rm.onclick=async()=>{if(cur===id&&mode==='audio')stopAudio();await removeAudio(s);save();closeM();render(true);toast('Audiodatei entfernt')};
   });
 }
 function del(id){const i=S.sounds.findIndex(s=>s.id===id);if(i<0)return;const s=S.sounds[i];const mem=S.pls.map(p=>[p,p.ids.indexOf(id)]).filter(x=>x[1]>=0);
-  S.sounds.splice(i,1);S.pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));if(cur===id)stop();refresh();
+  S.sounds.splice(i,1);S.pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));if(cur===id){if(mode==='audio')stopAudio();else stop()}refresh();
+  setTimeout(()=>{if(!byId(id)&&s.audio){delete fileURL[id];idbDel(id).catch(()=>{})}},8000);
   toast('Gelöscht','Rückgängig',()=>{S.sounds.splice(i,0,s);mem.forEach(([p,pos])=>p.ids.splice(pos,0,id));refresh()})}
 function plForm(p){openM(`<div class="mhead"><h2>${p?'Playlist umbenennen':'Neue Playlist'}</h2>${xb}</div><form id="pf"><div class="field"><label for="pn">Name</label><input class="inp" id="pn" required maxlength="60" value="${esc(p?.name||'')}" placeholder="z. B. Für Vlogs" autofocus></div><div class="mfoot"><button type="button" class="btn" data-act="close">Abbrechen</button><button class="btn cream">${p?'Speichern':'Erstellen'}</button></div></form>`,el=>{
   el.querySelector('#pf').onsubmit=e=>{e.preventDefault();const n=el.querySelector('#pn').value.trim();if(!n)return;if(p){p.name=n;closeM();refresh()}else{const np={id:uid('p'),name:n,ids:[]};S.pls.push(np);save();closeM();location.hash='playlist-'+np.id}}})}
@@ -427,19 +454,74 @@ function addTo(pid){const p=plById(pid);if(!p)return;
   openM(`<div class="mhead"><h2>Sounds hinzufügen</h2>${xb}</div><div class="checks" style="max-height:50vh">${S.sounds.map(s=>`<label class="ck"><input type="checkbox" value="${s.id}"${p.ids.includes(s.id)?' checked':''}><span class="cov">${cover(s.id)}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist||'Unbekannt')}</small></span></label>`).join('')}</div><div class="mfoot"><button class="btn cream" data-act="close">Fertig</button></div>`,el=>
   el.querySelectorAll('.ck input').forEach(cb=>cb.onchange=()=>{if(cb.checked){if(!p.ids.includes(cb.value))p.ids.push(cb.value)}else p.ids=p.ids.filter(x=>x!==cb.value);refresh()}))}
 
+/* hands-free: own audio files in one <audio> element, with lock screen and AirPods controls */
+const au=$('#au'),FB=$('#fbar'),MSN=navigator.mediaSession;
+let dbp=null;
+function idb(){if(!dbp)dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('soundfach-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+async function idbDo(m,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('audio',m);const r=fn(t.objectStore('audio'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const idbPut=(k,v)=>idbDo('readwrite',x=>x.put(v,k)),idbGet=k=>idbDo('readonly',x=>x.get(k)),idbDel=k=>idbDo('readwrite',x=>x.delete(k));
+async function saveAudio(s,f){
+  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)){toast('Das ist keine Audiodatei');return false}
+  try{await idbPut(s.id,f)}catch(e){toast('Kein Speicherplatz frei – Datei nicht gespeichert');return false}
+  if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);fileURL[s.id]=URL.createObjectURL(f);s.audio=true;s.aname=f.name;
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  return true}
+async function removeAudio(s){if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);delete fileURL[s.id];s.audio=false;delete s.aname;try{await idbDel(s.id)}catch(e){}}
+function playAudio(s,q){
+  if(mode==='video'||!ST.hidden)hideStage();
+  mode='audio';cur=s.id;Q=q.length?q:[s.id];if(!Q.includes(s.id))Q=[s.id];
+  au.src=fileURL[s.id];au.play().catch(()=>toast('Tippe auf Play, um zu starten'));
+  FB.hidden=false;document.body.classList.add('has-free');paintFree();syncRows();
+  if(MSN){try{MSN.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Soundfach',album:'Soundfach',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
+}
+function stopAudio(keepCur){au.pause();au.removeAttribute('src');au.load();FB.hidden=true;document.body.classList.remove('has-free');if(!keepCur){cur=null;mode=''}if(MSN)try{MSN.playbackState='none'}catch(e){}syncRows()}
+function paintFree(){const s=byId(cur);if(!s||mode!=='audio')return;$('#fcov').innerHTML=cover(s.id);$('#ftitle').textContent=s.title;$('#fartist').textContent=(s.artist||'Unbekannt')+(Q.length>1?' · '+(Q.indexOf(cur)+1)+' von '+Q.length:'');$('#fpp').innerHTML=ic(au.paused?'play':'pause');$('#fprev').style.visibility=$('#fnext').style.visibility=Q.length>1?'':'hidden'}
+au.addEventListener('timeupdate',()=>{$('#fprog').style.width=(au.duration?au.currentTime/au.duration*100:0)+'%';if(MSN&&MSN.setPositionState&&au.duration&&isFinite(au.duration)){try{MSN.setPositionState({duration:au.duration,position:Math.min(au.currentTime,au.duration),playbackRate:1})}catch(e){}}});
+['play','pause'].forEach(ev=>au.addEventListener(ev,()=>{paintFree();if(MSN)try{MSN.playbackState=au.paused?'paused':'playing'}catch(e){}}));
+au.addEventListener('ended',()=>{if(Q.length>1)step(1);else{au.currentTime=0;paintFree()}});
+au.addEventListener('error',()=>{if(mode==='audio'&&au.getAttribute('src')){toast('Diese Datei kann nicht abgespielt werden');if(Q.length>1)setTimeout(()=>step(1),800)}});
+if(MSN){[['play',()=>au.play().catch(()=>{})],['pause',()=>au.pause()],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)],['seekto',d=>{if(d&&d.seekTime!=null)au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{MSN.setActionHandler(a,f)}catch(e){}})}
+$('#fprev').innerHTML=ic('prev');$('#fnext').innerHTML=ic('next');$('#fclose').innerHTML=ic('x');
+$('#fpp').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};$('#fprev').onclick=()=>step(-1);$('#fnext').onclick=()=>step(1);$('#fclose').onclick=()=>stopAudio();
+
+/* assign many audio files at once, matched by name */
+function amapSheet(pid){
+  const p=pid&&plById(pid);const pool=p?p.ids.map(byId).filter(Boolean):S.sounds;
+  openM(`<div class="mhead"><h2>Audiodateien zuordnen</h2>${xb}</div><p class="mute small">Wähle mehrere Lieder auf einmal. Soundfach ordnet sie anhand des Namens deinen Sounds${p?' in „'+esc(p.name)+'“':''} zu; du kannst jede Zuordnung ändern.</p>
+  <div class="mfoot" style="justify-content:flex-start"><span class="btn cream upl">Dateien wählen<input type="file" id="amf" multiple accept="audio/*,.mp3,.m4a,.aac,.wav"></span></div><div id="aml"></div>`,el=>{
+    el.querySelector('#amf').onchange=e=>{
+      const files=[...e.target.files];if(!files.length)return;const used=new Set();
+      const toks=x=>norm(x).replace(/\.[a-z0-9]+$/,'').split(/[^a-z0-9]+/).filter(t=>t.length>1);
+      const guess=files.map(f=>{const ft=toks(f.name);let best=null,bs=0;pool.forEach(s=>{if(used.has(s.id))return;const st=toks(s.title+' '+s.artist);const hit=ft.filter(t=>st.includes(t)).length;const sc=hit/Math.max(1,Math.min(ft.length,st.length));if(sc>bs){bs=sc;best=s}});if(best&&bs>=.5){used.add(best.id);return best.id}return''});
+      const opts=sel=>`<option value="">Nicht zuordnen</option><option value="__new"${sel==='__new'?' selected':''}>Als neuen Sound anlegen</option>${pool.map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(s.title)}${s.audio?' (hat schon eine Datei)':''}</option>`).join('')}`;
+      el.querySelector('#aml').innerHTML=`<div class="amap">${files.map((f,i)=>`<div><p class="f">${esc(f.name)}</p><select data-i="${i}" aria-label="Sound für ${esc(f.name)}">${opts(guess[i]||'__new')}</select></div>`).join('')}</div><div class="mfoot"><button class="btn" data-act="close">Abbrechen</button><button class="btn cream" id="amok">Speichern</button></div>`;
+      el.querySelector('#amok').onclick=async ev=>{const b=ev.currentTarget;b.disabled=true;b.textContent='Wird gespeichert …';let n=0;
+        for(const sel of el.querySelectorAll('#aml select')){const f=files[+sel.dataset.i];let s=null;
+          if(sel.value==='__new'){addItems([{title:f.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ')}]);s=S.sounds[S.sounds.length-1];if(p)p.ids.push(s.id)}else if(sel.value)s=byId(sel.value);
+          if(s&&await saveAudio(s,f))n++}
+        save();closeM();render(true);toast(n===1?'1 Audiodatei gespeichert':n+' Audiodateien gespeichert')};
+    };
+  });
+}
+
 /* player: official TikTok embed player in one fixed iframe */
 const ST=$('#stage'),TF=$('#tf'),UM=$('#unmute');let ready=false,state=-1,muted=false,umTimer=null;
 function setMode(m){ST.classList.remove('full','mini');ST.classList.add(m);document.body.classList.toggle('has-full',m==='full');document.body.classList.toggle('has-mini',m==='mini');if(m==='full'&&innerWidth<1100)document.body.style.overflow='hidden';else document.body.style.overflow=''}
+let mode='';
 function play(id,queue){
   const s=byId(id);if(!s)return;if(!canPlay(s)){detail(id);return}
-  if(cur===id){setMode('full');return}
-  cur=id;Q=(queue||lastQueue).filter(x=>canPlay(byId(x)));if(!Q.includes(id))Q=[id];
+  if(cur===id){if(mode==='audio'){au.paused?au.play().catch(()=>{}):au.pause()}else setMode('full');return}
+  const q=(queue||lastQueue).filter(x=>canPlay(byId(x)));
+  if(hasAudio(s)){playAudio(s,q);return}
+  if(mode==='audio')stopAudio(true);
+  mode='video';cur=id;Q=q;if(!Q.includes(id))Q=[id];
   const wasHidden=ST.hidden;ready=false;state=-1;muted=false;UM.hidden=true;TF.src=embedURL(s.vid);ST.hidden=false;
   if(wasHidden||!ST.classList.contains('mini'))setMode('full');
   paintStage();syncRows();
 }
-function stop(){cur=null;TF.src='about:blank';ST.hidden=true;setMode('mini');document.body.classList.remove('has-mini','has-full');document.body.style.overflow='';syncRows()}
-function step(d){if(!Q.length)return;const i=Q.indexOf(cur);const n=Q[(i+d+Q.length)%Q.length];if(n===cur)return;const keep=Q;cur=null;play(n,keep)}
+function hideStage(){TF.src='about:blank';ST.hidden=true;setMode('mini');document.body.classList.remove('has-mini','has-full');document.body.style.overflow=''}
+function stop(){cur=null;mode='';TF.src='about:blank';ST.hidden=true;setMode('mini');document.body.classList.remove('has-mini','has-full');document.body.style.overflow='';syncRows()}
+function step(d){if(!Q.length)return;if(mode==='audio'&&d<0&&au.currentTime>3){au.currentTime=0;return}const i=Q.indexOf(cur);const n=Q[(i+d+Q.length)%Q.length];if(n===cur)return;const keep=Q;cur=null;play(n,keep)}
 function paintStage(){const s=byId(cur);if(!s)return;$('#stitle').textContent=s.title;$('#sartist').textContent=s.artist||'Unbekannt';$('#sopen').href=s.video||s.url||'#';
   const showPP=ready;['#spp','#spp2'].forEach(k=>{const b=$(k);b.hidden=!showPP;b.innerHTML=ic(state===1?'pause':'play')});$('#sprev').style.visibility=Q.length>1?'':'hidden';$('#snext').style.visibility=Q.length>1?'':'hidden'}
 function send(type,value){try{TF.contentWindow.postMessage({type,value,'x-tiktok-player':true},TT)}catch(e){}}
@@ -466,6 +548,8 @@ const A={
   more:()=>moreSheet(),how:()=>howSheet(),
   newpl:()=>plForm(),renpl:id=>plForm(plById(id)),addto:id=>addTo(id),
   playpl:id=>{const p=plById(id);const f=p&&p.ids.find(x=>canPlay(byId(x)));if(f){cur=null;play(f,p.ids)}},
+  freepl:id=>{const p=plById(id);const ids=p?p.ids.filter(x=>hasAudio(byId(x))):[];if(ids.length){cur=null;playAudio(byId(ids[0]),ids)}},
+  amap:id=>amapSheet(id),
   delpl:async id=>{const p=plById(id);if(!p)return;if(await ask('Playlist löschen?',`„${esc(p.name)}“ wird gelöscht. Die Sounds bleiben erhalten.`,'Löschen')){S.pls=S.pls.filter(x=>x!==p);save();location.hash='playlists'}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!A[b.dataset.act])return;if(b.tagName==='BUTTON')e.preventDefault();A[b.dataset.act](b.dataset.id,b)});
@@ -476,6 +560,7 @@ addEventListener('hashchange',()=>{closeM();if(!ST.hidden&&ST.classList.contains
 /* a link shared to the page as ?url=… or ?text=… (for a later installable app) */
 const sp=new URLSearchParams(location.search);const shared=sp.get('url')||sp.get('text');
 render();
+(async()=>{const fs=S.sounds.filter(x=>x.audio);for(const x of fs){try{const b=await idbGet(x.id);if(b)fileURL[x.id]=URL.createObjectURL(b)}catch(e){}}if(fs.length)render(true)})();
 if(shared){history.replaceState(null,'',location.pathname+location.hash);addFromText(shared)}
 }
 </script>
