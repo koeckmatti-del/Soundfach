@@ -429,6 +429,7 @@ function detail(id){
   <div class="field"><label for="da">Ersteller</label><input class="inp" id="da" maxlength="80" value="${esc(s.artist)}" placeholder="Unbekannt"></div>
   <div class="field"><label for="dv">Video zum Abspielen</label><input class="inp" id="dv" type="url" value="${esc(s.video)}" placeholder="https://www.tiktok.com/@…/video/…"${s.vid?'':' autofocus'}><small>${s.vid?'Verknüpft. Der Sound spielt direkt in Soundfach.':'Kopiere in TikTok den Link eines Videos, das diesen Sound verwendet.'}</small></div>
   <div class="field"><label>Freihändig (eigene Audiodatei)</label><div class="box"><div>${s.audio?(fileURL[s.id]?'<b>'+esc(s.aname||'Datei')+'</b><br>Läuft durchgehend mit Ton, mit AirPods steuerbar und bei gesperrtem Bildschirm.':'Die Datei fehlt auf diesem Gerät. Bitte erneut hinzufügen.'):'Füge ein Lied oder ein in TikTok gespeichertes Video hinzu (nur der Ton wird abgespielt). Dann läuft der Sound ohne Antippen, auch mit gesperrtem Bildschirm.'}</div><span class="btn upl">${s.audio?'Ersetzen':'Audiodatei hinzufügen'}<input type="file" id="dau" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.mp4,.mov" aria-label="Audiodatei hinzufügen"></span>${s.audio?'<button type="button" class="btn danger" id="darm">Entfernen</button>':''}</div></div>
+  ${s.audio?`<div class="field"><label for="dtrim">Ende überspringen</label><select class="inp" id="dtrim">${[0,1,2,3,4,5,6].map(v=>`<option value="${v}"${(s.trimEnd||0)===v?' selected':''}>${v?v+' Sekunden':'Nichts überspringen'}</option>`).join('')}</select><small>Bei gespeicherten TikTok-Videos sind es 3 Sekunden: der Abspann mit Logo und Jingle.</small></div>`:''}
   <div class="field"><label for="du">Sound-Link (optional)</label><input class="inp" id="du" type="url" value="${esc(s.url)}" placeholder="https://www.tiktok.com/music/…"></div>
   <div class="field"><label>Playlists</label>${S.pls.length?`<div class="checks">${S.pls.map(p=>`<label class="ck"><input type="checkbox" value="${esc(p.id)}"${p.ids.includes(id)?' checked':''}><span><b>${esc(p.name)}</b></span></label>`).join('')}</div>`:`<small class="mute">Noch keine Playlists. Lege unter „Playlists“ eine an.</small>`}</div>
   <p class="small mute">Hinzugefügt ${fdate(s.added)}</p>
@@ -436,7 +437,7 @@ function detail(id){
     el.querySelector('#df').onsubmit=async e=>{e.preventDefault();const ok=el.querySelector('#dok');
       const vt=el.querySelector('#dv').value.trim();let msg='Gespeichert';
       if(vt!==s.video){if(!vt){s.vid='';s.video=''}else{ok.disabled=true;ok.textContent='Wird geprüft …';const v=await resolveVideo(vt);if(v&&v.kind==='video'){s.vid=v.vid;s.video=v.video;msg='Video verknüpft – spielt jetzt direkt'}else{ok.disabled=false;ok.textContent='Speichern';el.querySelector('#dv').nextElementSibling.innerHTML='<span class="err" style="margin:0">Kein TikTok-Video-Link erkannt. Er sollte /video/ enthalten.</span>';return}}}
-      s.title=el.querySelector('#dt').value.trim()||s.title;s.artist=el.querySelector('#da').value.trim();s.url=el.querySelector('#du').value.trim();
+      const tr=el.querySelector('#dtrim');if(tr)s.trimEnd=+tr.value;s.title=el.querySelector('#dt').value.trim()||s.title;s.artist=el.querySelector('#da').value.trim();s.url=el.querySelector('#du').value.trim();
       el.querySelectorAll('.ck input').forEach(cb=>{const p=plById(cb.value);if(!p)return;if(cb.checked&&!p.ids.includes(id))p.ids.push(id);if(!cb.checked)p.ids=p.ids.filter(x=>x!==id)});
       closeM();refresh();if(cur===id)paintStage();toast(msg,s.vid&&cur!==id?'Abspielen':null,()=>play(id))};
     el.querySelector('#ddel').onclick=()=>{closeM();del(id)};
@@ -464,7 +465,7 @@ async function saveAudio(s,f){
   if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|flac|mp4|mov)$/i.test(f.name)){toast('Das ist keine Audio- oder Videodatei');return false}
   if(f.size>80*1024*1024){toast('Die Datei ist größer als 80 MB');return false}
   try{await idbPut(s.id,f)}catch(e){toast('Kein Speicherplatz frei – Datei nicht gespeichert');return false}
-  if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);fileURL[s.id]=URL.createObjectURL(f);s.audio=true;s.aname=f.name;
+  if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);fileURL[s.id]=URL.createObjectURL(f);s.audio=true;s.aname=f.name;s.trimEnd=(/\.(mp4|mov|m4v)$/i.test(f.name)||/^video\//.test(f.type))?3:0;
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   return true}
 async function removeAudio(s){if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);delete fileURL[s.id];s.audio=false;delete s.aname;try{await idbDel(s.id)}catch(e){}}
@@ -477,9 +478,12 @@ function playAudio(s,q){
 }
 function stopAudio(keepCur){au.pause();au.removeAttribute('src');au.load();FB.hidden=true;document.body.classList.remove('has-free');if(!keepCur){cur=null;mode=''}if(MSN)try{MSN.playbackState='none'}catch(e){}syncRows()}
 function paintFree(){const s=byId(cur);if(!s||mode!=='audio')return;$('#fcov').innerHTML=cover(s.id);$('#ftitle').textContent=s.title;$('#fartist').textContent=(s.artist||'Unbekannt')+(Q.length>1?' · '+(Q.indexOf(cur)+1)+' von '+Q.length:'');$('#fpp').innerHTML=ic(au.paused?'play':'pause');$('#fprev').style.visibility=$('#fnext').style.visibility=Q.length>1?'':'hidden'}
-au.addEventListener('timeupdate',()=>{$('#fprog').style.width=(au.duration?au.currentTime/au.duration*100:0)+'%';if(MSN&&MSN.setPositionState&&au.duration&&isFinite(au.duration)){try{MSN.setPositionState({duration:au.duration,position:Math.min(au.currentTime,au.duration),playbackRate:1})}catch(e){}}});
+au.addEventListener('timeupdate',()=>{const te=trimOf();if(te&&!au.paused&&au.currentTime>=au.duration-te){trackEnd();return}$('#fprog').style.width=(au.duration?Math.min(100,au.currentTime/(au.duration-te)*100):0)+'%';if(MSN&&MSN.setPositionState&&au.duration&&isFinite(au.duration)){try{MSN.setPositionState({duration:au.duration,position:Math.min(au.currentTime,au.duration),playbackRate:1})}catch(e){}}});
 ['play','pause'].forEach(ev=>au.addEventListener(ev,()=>{paintFree();if(MSN)try{MSN.playbackState=au.paused?'paused':'playing'}catch(e){}}));
-au.addEventListener('ended',()=>{if(Q.length>1)step(1);else{au.currentTime=0;paintFree()}});
+let ending=false;
+function trackEnd(){if(ending)return;ending=true;setTimeout(()=>ending=false,800);if(Q.length>1)step(1);else{au.pause();au.currentTime=0;paintFree()}}
+au.addEventListener('ended',trackEnd);
+const trimOf=()=>{const x=byId(cur);return x&&x.trimEnd&&au.duration&&isFinite(au.duration)&&au.duration>x.trimEnd+2?x.trimEnd:0};
 au.addEventListener('error',()=>{if(mode==='audio'&&au.getAttribute('src')){toast('Diese Datei kann nicht abgespielt werden');if(Q.length>1)setTimeout(()=>step(1),800)}});
 if(MSN){[['play',()=>au.play().catch(()=>{})],['pause',()=>au.pause()],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)],['seekto',d=>{if(d&&d.seekTime!=null)au.currentTime=d.seekTime}]].forEach(([a,f])=>{try{MSN.setActionHandler(a,f)}catch(e){}})}
 $('#fprev').innerHTML=ic('prev');$('#fnext').innerHTML=ic('next');$('#fclose').innerHTML=ic('x');
@@ -561,6 +565,7 @@ addEventListener('hashchange',()=>{closeM();if(!ST.hidden&&ST.classList.contains
 /* a link shared to the page as ?url=… or ?text=… (for a later installable app) */
 const sp=new URLSearchParams(location.search);const shared=sp.get('url')||sp.get('text');
 render();
+S.sounds.forEach(x=>{if(x.audio&&x.trimEnd==null)x.trimEnd=/\.(mp4|mov|m4v)$/i.test(x.aname||'')?3:0});save();
 (async()=>{const fs=S.sounds.filter(x=>x.audio);for(const x of fs){try{const b=await idbGet(x.id);if(b)fileURL[x.id]=URL.createObjectURL(b)}catch(e){}}if(fs.length)render(true)})();
 if(shared){history.replaceState(null,'',location.pathname+location.hash);addFromText(shared)}
 }
