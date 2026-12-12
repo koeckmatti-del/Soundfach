@@ -428,7 +428,7 @@ function detail(id){
   <div class="field"><label for="dt">Name</label><input class="inp" id="dt" required maxlength="120" value="${esc(s.title)}"></div>
   <div class="field"><label for="da">Ersteller</label><input class="inp" id="da" maxlength="80" value="${esc(s.artist)}" placeholder="Unbekannt"></div>
   <div class="field"><label for="dv">Video zum Abspielen</label><input class="inp" id="dv" type="url" value="${esc(s.video)}" placeholder="https://www.tiktok.com/@…/video/…"${s.vid?'':' autofocus'}><small>${s.vid?'Verknüpft. Der Sound spielt direkt in Soundfach.':'Kopiere in TikTok den Link eines Videos, das diesen Sound verwendet.'}</small></div>
-  <div class="field"><label>Freihändig (eigene Audiodatei)</label><div class="box"><div>${s.audio?(fileURL[s.id]?'<b>'+esc(s.aname||'Audiodatei')+'</b><br>Läuft durchgehend mit Ton, mit AirPods steuerbar und bei gesperrtem Bildschirm.':'Die Datei fehlt auf diesem Gerät. Bitte erneut hinzufügen.'):'Füge ein Lied hinzu, das du als Datei besitzt. Dann läuft der Sound ohne Antippen, auch mit gesperrtem Bildschirm.'}</div><span class="btn upl">${s.audio?'Ersetzen':'Audiodatei hinzufügen'}<input type="file" id="dau" accept="audio/*,.mp3,.m4a,.aac,.wav" aria-label="Audiodatei hinzufügen"></span>${s.audio?'<button type="button" class="btn danger" id="darm">Entfernen</button>':''}</div></div>
+  <div class="field"><label>Freihändig (eigene Audiodatei)</label><div class="box"><div>${s.audio?(fileURL[s.id]?'<b>'+esc(s.aname||'Datei')+'</b><br>Läuft durchgehend mit Ton, mit AirPods steuerbar und bei gesperrtem Bildschirm.':'Die Datei fehlt auf diesem Gerät. Bitte erneut hinzufügen.'):'Füge ein Lied oder ein in TikTok gespeichertes Video hinzu (nur der Ton wird abgespielt). Dann läuft der Sound ohne Antippen, auch mit gesperrtem Bildschirm.'}</div><span class="btn upl">${s.audio?'Ersetzen':'Audiodatei hinzufügen'}<input type="file" id="dau" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.mp4,.mov" aria-label="Audiodatei hinzufügen"></span>${s.audio?'<button type="button" class="btn danger" id="darm">Entfernen</button>':''}</div></div>
   <div class="field"><label for="du">Sound-Link (optional)</label><input class="inp" id="du" type="url" value="${esc(s.url)}" placeholder="https://www.tiktok.com/music/…"></div>
   <div class="field"><label>Playlists</label>${S.pls.length?`<div class="checks">${S.pls.map(p=>`<label class="ck"><input type="checkbox" value="${esc(p.id)}"${p.ids.includes(id)?' checked':''}><span><b>${esc(p.name)}</b></span></label>`).join('')}</div>`:`<small class="mute">Noch keine Playlists. Lege unter „Playlists“ eine an.</small>`}</div>
   <p class="small mute">Hinzugefügt ${fdate(s.added)}</p>
@@ -461,7 +461,8 @@ function idb(){if(!dbp)dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('s
 async function idbDo(m,fn){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('audio',m);const r=fn(t.objectStore('audio'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 const idbPut=(k,v)=>idbDo('readwrite',x=>x.put(v,k)),idbGet=k=>idbDo('readonly',x=>x.get(k)),idbDel=k=>idbDo('readwrite',x=>x.delete(k));
 async function saveAudio(s,f){
-  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)){toast('Das ist keine Audiodatei');return false}
+  if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|flac|mp4|mov)$/i.test(f.name)){toast('Das ist keine Audio- oder Videodatei');return false}
+  if(f.size>80*1024*1024){toast('Die Datei ist größer als 80 MB');return false}
   try{await idbPut(s.id,f)}catch(e){toast('Kein Speicherplatz frei – Datei nicht gespeichert');return false}
   if(fileURL[s.id])URL.revokeObjectURL(fileURL[s.id]);fileURL[s.id]=URL.createObjectURL(f);s.audio=true;s.aname=f.name;
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -488,7 +489,7 @@ $('#fpp').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};$('#fprev')
 function amapSheet(pid){
   const p=pid&&plById(pid);const pool=p?p.ids.map(byId).filter(Boolean):S.sounds;
   openM(`<div class="mhead"><h2>Audiodateien zuordnen</h2>${xb}</div><p class="mute small">Wähle mehrere Lieder auf einmal. Soundfach ordnet sie anhand des Namens deinen Sounds${p?' in „'+esc(p.name)+'“':''} zu; du kannst jede Zuordnung ändern.</p>
-  <div class="mfoot" style="justify-content:flex-start"><span class="btn cream upl">Dateien wählen<input type="file" id="amf" multiple accept="audio/*,.mp3,.m4a,.aac,.wav"></span></div><div id="aml"></div>`,el=>{
+  <div class="mfoot" style="justify-content:flex-start"><span class="btn cream upl">Dateien wählen<input type="file" id="amf" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.mp4,.mov"></span></div><div id="aml"></div>`,el=>{
     el.querySelector('#amf').onchange=e=>{
       const files=[...e.target.files];if(!files.length)return;const used=new Set();
       const toks=x=>norm(x).replace(/\.[a-z0-9]+$/,'').split(/[^a-z0-9]+/).filter(t=>t.length>1);
