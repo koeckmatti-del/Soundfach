@@ -1,0 +1,12 @@
+{
+  "name": "Soundfach",
+  "short_name": "Soundfach",
+  "description": "Deine TikTok-Sounds an einem Ort",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12203d",
+  "theme_color": "#12203d",
+  "lang": "de",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
