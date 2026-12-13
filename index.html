@@ -206,6 +206,21 @@ body.has-mini .toast{bottom:160px}body.has-free .toast{bottom:200px}.toast butto
 .row.ed .cov{pointer-events:none}
 .brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
 .brandrow .brand{margin:0}
+.bact{display:flex;align-items:center;gap:6px}
+.chatbtn{background:var(--card);color:var(--cream)}
+.chatbtn:hover{background:var(--card2);color:var(--cream)}
+.chat{display:flex;flex-direction:column;height:min(620px,calc(100dvh - 70px))}
+.chat .mhead{margin-bottom:8px}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px;overscroll-behavior:contain}
+.msg{max-width:86%;padding:10px 14px;border-radius:18px;line-height:1.45;font-size:15px;overflow-wrap:anywhere}
+.msg.bot{background:var(--card);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.me{background:var(--cream);color:var(--bg);align-self:flex-end;border-bottom-right-radius:6px}
+.msg .lnk{color:var(--cream);font-size:15px;padding:0;min-height:0;margin-top:4px}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}
+.sugg:empty{display:none}
+.sugg .chip{flex:none;color:var(--cream2)}
+.chatf{display:flex;gap:8px;margin-top:8px}
+.chatf .btn{flex:none;width:46px;padding:0}
 .selbtn{min-height:40px;padding:0 16px;font-size:14px}
 .row.pick{grid-template-columns:52px minmax(0,1fr) 44px;cursor:pointer}
 .row.pick .cov,.row.pick .tx{pointer-events:none}
@@ -295,6 +310,8 @@ back:'<path d="M15 5l-7 7 7 7"/>',
 down:'<path d="M6 9l6 6 6-6"/>',
 up:'<path d="M6 15l6-6 6 6"/>',
 check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+chat:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>',
+send:'<path d="M4 12 20 4l-6 16-3-7z"/><path d="M11 13l9-9"/>',
 grip:'<circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><circle cx="9" cy="12" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="9" cy="18" r="1.6" fill="currentColor"/><circle cx="15" cy="18" r="1.6" fill="currentColor"/>',
 link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
@@ -362,7 +379,7 @@ function row(s){const p=canPlay(s);return`<div class="row${cur===s.id?' on':''}"
 const emptyArt=`<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="14" width="60" height="60" rx="12" fill="#23365d"/><circle cx="40" cy="44" r="18" fill="#f4ead5"/><circle cx="40" cy="44" r="4" fill="#12203d"/><rect x="50" y="6" width="60" height="60" rx="12" fill="#1a2a4c" stroke="#f4ead5" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M80 28v16M72 36h16" stroke="#f4ead5" stroke-width="3" stroke-linecap="round"/></svg>`;
 function vStart(){
   const hr=new Date().getHours();const greet=hr<5?'Gute Nacht':hr<11?'Guten Morgen':hr<18?'Guten Tag':'Guten Abend';
-  return`<div class="top"><div class="brandrow"><div class="brand">${LOGO}SpotiTok</div>${S.sounds.length?`<button class="btn${sel?' cream':''} selbtn" data-act="selmode">${sel?'Abbrechen':'Auswählen'}</button>`:''}</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
+  return`<div class="top"><div class="brandrow"><div class="brand">${LOGO}SpotiTok</div><div class="bact"><button class="ib chatbtn" data-act="chat" aria-label="Hilfe-Chat öffnen">${ic('chat')}</button>${S.sounds.length?`<button class="btn${sel?' cream':''} selbtn" data-act="selmode">${sel?'Abbrechen':'Auswählen'}</button>`:''}</div></div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
   <form class="add" id="addf"><input id="link" type="url" inputmode="url" placeholder="TikTok-Link einfügen" aria-label="TikTok-Link" autocomplete="off"><button class="btn pri" id="addb" aria-label="Hinzufügen">${ic('plus')}<span class="hl">Hinzufügen</span></button></form>
   <div id="aerr"></div>
   <div class="links"><button class="lnk" data-act="how">So funktioniert das Abspielen</button><button class="lnk" data-act="more">Mehrere Links oder Datenexport</button>${S.sounds.length?'<button class="lnk" data-act="amap">Audiodateien zuordnen</button>':''}</div></div>
@@ -629,11 +646,100 @@ $('#smin').onclick=()=>setMode('mini');$('#smax').onclick=()=>setMode('full');$(
 $('#sclose').onclick=stop;$('#snext').onclick=()=>step(1);$('#sprev').onclick=()=>step(-1);$('#spp').onclick=pp;UM.onclick=()=>{send('unMute');send('play');UM.hidden=true;setTimeout(()=>{if(muted){UM.hidden=false;toast('Tippe im Video auf das Lautsprecher-Symbol')}},900)};$('#spp2').onclick=pp;
 setMode('mini');
 
+/* help chat: a built-in assistant that answers from a fixed list of topics (no AI, works offline, sends nothing anywhere) */
+const nrm=t=>' '+String(t).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const stem=w=>w.length>5?w.replace(/(en|er|es|e|n|s)$/,''):w;
+const STOP=new Set('ich du er sie es wie wo ist sind ein eine einen einem der die das den dem des und oder mit mal man mein meine meinen mir mich dir bei im in auf zu von fuer bitte kann koennen hab habe hat eigentlich denn noch auch so da'.split(' '));
+const toks=t=>nrm(t).trim().split(' ').filter(w=>w.length>1&&!STOP.has(w)).map(stem);
+const KB=[
+ {k:'hallo hi hey servus moin huhu',a:()=>'Hallo! Frag mich einfach etwas zu SpotiTok, zum Beispiel „Wie füge ich einen Sound hinzu?“ oder „Wie viele Sounds habe ich?“.'},
+ {k:'danke dankeschoen super cool top perfekt',a:()=>'Gern! Wenn noch etwas ist, frag einfach.'},
+ {k:'wer bist du was bist du ki chatgpt kuenstliche intelligenz bot echt',a:()=>'Ich bin der eingebaute Hilfe-Chat von SpotiTok. Ich bin keine echte KI: Ich kenne mich mit SpotiTok aus und beantworte Fragen dazu aus einer festen Liste. Alles läuft auf deinem Gerät, nichts wird verschickt.'},
+ {k:'hinzufuegen hinzu fuege einfuegen neu link speichern import importieren rein reinmachen wie bekomme',a:()=>'So kommt ein Sound rein:<br>1. In TikTok ein Video mit dem Sound öffnen.<br>2. <b>Teilen → Link kopieren</b>.<br>3. Auf Start oben in „TikTok-Link einfügen“ einfügen und auf <b>+</b> tippen.<br>4. Namen eintragen und „Hinzufügen“.<br>Danach spielt der Sound direkt hier.'},
+ {k:'music musik soundlink spielt kein verknuepf grau',a:()=>'Ein reiner Sound-Link (…/music/…) wird nur gespeichert. TikTok hat einen Player nur für Videos, nicht für einzelne Sounds. Tippe auf den Namen des Sounds und füge bei <b>„Video zum Abspielen“</b> den Link eines Videos ein, in dem der Sound läuft. Oder hänge eine eigene Audiodatei an (Freihändig).'},
+ {k:'ton stumm leise lautsprecher hoere nichts einschalt mute lautstaerke laut',a:()=>'Beim TikTok-Player erlaubt das iPhone keinen Ton, bevor du einmal im Video tippst. Tippe auf <b>„Ton einschalten“</b> oder auf das Lautsprecher-Symbol im Video. Ganz ohne Tippen klappt es nur im <b>Freihändig-Modus</b> mit eigener Audiodatei. Frag mich „Was ist Freihändig?“.'},
+ {k:'freihaendig modus audiodatei eigene datei mp3 lied automatisch ohne tippen',a:()=>'<b>Freihändig</b> heißt: Du hängst an einen Sound eine eigene Audiodatei oder ein in TikTok gespeichertes Video. Dann läuft er sofort mit Ton, weiter bei gesperrtem Bildschirm, und du kannst mit den AirPods springen.<br>So geht’s: Tippe auf den Namen des Sounds → <b>Audiodatei hinzufügen</b>. Für viele auf einmal gibt es <button class="lnk" data-act="amap">Audiodateien zuordnen</button>. In einer Playlist startest du dann mit <b>„Freihändig abspielen“</b>.'},
+ {k:'video speichern herunterlad download galerie fotos mediathek aus tiktok datei bekommen',a:()=>'In TikTok beim Video auf <b>Teilen → Video speichern</b> tippen (geht nur, wenn der Ersteller das erlaubt). Dann in SpotiTok auf den Namen des Sounds → <b>Audiodatei hinzufügen</b> → das Video aus „Fotomediathek“ wählen. Es wird nur der Ton abgespielt, und die letzten 5 Sekunden (TikTok-Abspann) werden übersprungen.'},
+ {k:'airpods kopfhoerer skip skippen springen naechst weiter doppelt tippen druecken vorherig zurueck',a:()=>'Mit AirPods springen geht im <b>Freihändig-Modus</b>: Öffne eine Playlist und tippe auf „Freihändig abspielen“. Dann: zweimal drücken = nächster Sound, dreimal = vorheriger. Was ein Druck bei dir macht, stellst du am iPhone unter Einstellungen → AirPods ein. Beim TikTok-Video geht das nicht, weil das iPhone es nicht zulässt.'},
+ {k:'gesperrt sperrbildschirm hintergrund bildschirm aus handy stoppt stopp hoert auf ausschalt sperren weiterlaufen spotify',a:()=>'Weiterlaufen bei gesperrtem Bildschirm geht nur mit <b>Freihändig</b> (eigene Audiodatei). Videos vom TikTok-Player stoppt das iPhone beim Sperren immer, das lässt sich nicht ändern.'},
+ {k:'freund freundin kumpel bruder schwester anderen ihm ihr',a:()=>'Den Link kann jeder öffnen. Auf einem anderen Handy ist SpotiTok aber leer: Deine Sounds und Audiodateien liegen nur auf deinem Gerät, dort fügt man eigene hinzu. Wenn der Ton dort beim Sperren ausgeht, laufen die Sounds über den TikTok-Player, und der stoppt immer. Nur Freihändig mit eigener Audiodatei läuft weiter.'},
+ {k:'outro ende abspann jingle logo ueberspringen sekunden schluss',a:()=>'Bei Sounds mit Audiodatei kannst du das Ende abschneiden: Tippe auf den Namen des Sounds → <b>„Ende überspringen“</b> (0 bis 6 Sekunden). Bei gespeicherten TikTok-Videos sind automatisch 5 Sekunden eingestellt. Beim TikTok-Player selbst geht das nicht.'},
+ {k:'spulen vorspul zurueckspul stelle position leiste wischen minute zeit',a:()=>'Im Freihändig-Player unten ziehst du einfach auf der Leiste an die Stelle, die du willst. Beim TikTok-Video nutzt du die Leiste im Video.'},
+ {k:'tempo schneller langsamer geschwindigkeit speed',a:()=>'Im Freihändig-Player unten auf <b>1×</b> tippen und ein Tempo von 0,5× bis 2× wählen. Die Tonhöhe bleibt gleich. Das Tempo gilt für alle Sounds, bis du es zurückstellst.'},
+ {k:'reihenfolge sortier verschieb ordnen anordnen nach oben unten',a:()=>'Öffne die Playlist → <b>„Reihenfolge ändern“</b> → halte die Punkte rechts gedrückt und zieh den Sound an die neue Stelle → <b>„Fertig“</b>.'},
+ {k:'playlist erstell neu anleg mach machen',a:()=>'Zwei Wege:<br>• Unten auf <b>Playlists</b> → „Neue Playlist“.<br>• Auf Start oben rechts <b>„Auswählen“</b>, Sounds antippen, dann „Neue Playlist“: Die ausgewählten landen gleich drin.<br><button class="lnk" data-act="newpl">Jetzt neue Playlist anlegen</button>'},
+ {k:'auswaehl mehrere markier auswahl alle haken',a:()=>'Auf Start oben rechts <b>„Auswählen“</b> tippen, dann die Sounds antippen (oder unten „Alle“). Mit <b>„Neue Playlist“</b> machst du daraus direkt eine Playlist. „Abbrechen“ beendet die Auswahl.'},
+ {k:'in playlist zu playlist hinzufuegen rein entfern raus aus playlist',a:()=>'In der Playlist auf <b>„+ Sounds“</b> tippen und Haken setzen. Oder beim Sound auf ⋯ → unter „Playlists“ Haken setzen oder entfernen → Speichern.'},
+ {k:'playlist umbenenn loesch name playlist',a:()=>'Öffne die Playlist: Dort gibt es <b>„Umbenennen“</b> und <b>„Löschen“</b>. Beim Löschen bleiben die Sounds selbst erhalten.'},
+ {k:'sound loesch entfern weg wegmachen rueckgaengig',a:()=>'Beim Sound auf ⋯ → <b>Löschen</b>. Ein paar Sekunden lang kannst du unten noch <b>„Rückgängig“</b> tippen.'},
+ {k:'name aender umbenenn ersteller titel sound bearbeit',a:()=>'Tippe auf den Namen des Sounds. Dort änderst du Name und Ersteller und tippst auf <b>Speichern</b>.'},
+ {k:'favorit herz lieblings',a:()=>'Tippe beim Sound auf das <b>Herz</b>. Auf Start zeigt der Filter <b>„Favoriten“</b> nur diese an. Du kannst mich auch fragen: „Welche Favoriten habe ich?“'},
+ {k:'suche such finden find',a:()=>'Auf Start gibt es rechts neben den Filtern das Feld <b>„Suchen“</b>. Es sucht in Name und Ersteller. Oder schreib mir „Suche …“ mit dem Namen.'},
+ {k:'datenexport export daten tiktok favoriten uebernehm alle sounds auf einmal mehrere links liste',a:()=>'Unter <button class="lnk" data-act="more">Mehrere Links oder Datenexport</button> kannst du viele Links auf einmal einfügen oder deinen TikTok-Datenexport (JSON) laden. Deine favorisierten Sounds werden übernommen. Zum Abspielen verknüpfst du danach je ein Video oder eine Audiodatei.'},
+ {k:'speicherplatz platz gross mb gb voll speicher braucht',a:()=>'Links brauchen fast keinen Platz. Nur Audiodateien belegen Speicher: ein Lied ca. 1 MB pro Minute, ein gespeichertes TikTok-Video eher 5–15 MB, weil die ganze Datei gespeichert wird. Die Kopie in deiner Fotomediathek kannst du danach löschen.'},
+ {k:'backup sicher gespeichert wo daten verloren weg anderes geraet ipad computer cloud synchron',a:()=>'Alles bleibt nur in diesem Browser auf diesem Gerät, ohne Konto und ohne Cloud. Auf einem anderen Gerät ist SpotiTok leer. Wenn du in Safari die Websitedaten löschst, sind Sounds und Playlists weg.'},
+ {k:'home bildschirm homebildschirm app symbol icon installier startbildschirm',a:()=>'In Safari die Seite öffnen → <b>Teilen → Zum Home-Bildschirm</b>. Achtung: Die App auf dem Home-Bildschirm hat ihren eigenen Speicher, getrennt von Safari. Füge die Sounds dort hinzu, wo du sie benutzen willst.'},
+ {k:'app store appstore richtige app herunterladen veroeffentlich',a:()=>'Für den App Store braucht man einen Mac mit Xcode und ein Apple-Entwicklerkonto (99 $ pro Jahr), und Apple prüft die App. Als Home-Bildschirm-App funktioniert SpotiTok aber schon fast wie eine echte App.'},
+ {k:'konto account verbind einlogg anmeld login tiktok automatisch synchronisier gespeicherte',a:()=>'SpotiTok ist <b>nicht</b> mit deinem TikTok-Konto verbunden. TikTok bietet keine Schnittstelle, über die eine Website deine gespeicherten Sounds lesen darf. Deshalb fügst du Sounds per Link oder Datenexport hinzu.'},
+ {k:'update aktualisier hochlad github neue version datei commit',a:()=>'Neue Version hochladen:<br>1. In der Dateien-App die alte <b>index.html</b> löschen.<br>2. Die neue über Teilen → In Dateien sichern.<br>3. Auf github.com/koeckmatti-del/Soundfach/upload/main hochladen → <b>Commit changes</b>.<br>4. Nach ca. 2 Minuten die Seite neu öffnen.'},
+ {k:'eingebettet einbett fehler error geht nicht funktioniert nicht privat laedt nicht',a:()=>'Manche Videos erlauben kein Einbetten (privat, gelöscht oder vom Ersteller gesperrt). Dann erscheint „Auf TikTok öffnen“. Verknüpfe am besten ein anderes Video mit demselben Sound oder hänge eine Audiodatei an.'},
+ {k:'kosten kostet kostenlos geld bezahl werbung datenschutz sicher daten weitergeb',a:()=>'SpotiTok ist kostenlos und ohne Werbung. Deine Daten bleiben auf deinem Gerät. Nur beim Abspielen über den TikTok-Player lädt TikTok das Video, wie bei jedem eingebetteten TikTok.'},
+ {k:'zufall shuffle zufaellig wiederhol repeat schleife loop endlos',a:()=>'Zufallswiedergabe und Wiederholen gibt es noch nicht. Nach dem letzten Sound springt der Player wieder zum ersten.'},
+ {k:'hilfe help was kannst du fragen themen',a:()=>'Ich helfe dir bei Fragen wie:<br>• Sounds hinzufügen und abspielen<br>• Freihändig, AirPods, gesperrter Bildschirm<br>• Playlists, Auswählen, Reihenfolge, Tempo<br>• Speicherplatz, Update, Home-Bildschirm<br>Außerdem kann ich nachschauen („Wie viele Sounds habe ich?“, „Welche Playlists habe ich?“) und abspielen („Spiel …“).'}
+].map(e=>({...e,t:toks(e.k)}));
+const CHIPS=['Wie füge ich einen Sound hinzu?','Was ist Freihändig?','AirPods skippen','Wie viele Sounds habe ich?','Playlist erstellen'];
+function findSound(name){const n=nrm(name).trim();if(!n)return null;const ss=S.sounds.map(s=>({s,t:nrm(s.title).trim()}));
+  return(ss.find(x=>x.t===n)||ss.find(x=>x.t.startsWith(n))||ss.find(x=>x.t.includes(n))||ss.find(x=>n.includes(x.t)&&x.t.length>2)||{}).s||null}
+function findPl(name){const n=nrm(name).trim();if(!n)return null;return S.pls.find(p=>nrm(p.name).trim()===n)||S.pls.find(p=>nrm(p.name).includes(' '+n))||null}
+const lst=a=>a.map(x=>'• '+esc(x)).join('<br>');
+function botAnswer(raw){
+  const n=nrm(raw),t=n.trim();
+  if(/^(guten (morgen|tag|abend)|gute nacht)/.test(t))return'Hallo! Frag mich einfach etwas zu SpotiTok, zum Beispiel „Wie füge ich einen Sound hinzu?“.';
+  let m=t.match(/^(?:spiel|spiele|play|abspielen|starte|hoer|hoere)\s+(?:mal\s+)?(?:den\s+sound\s+|die\s+playlist\s+|playlist\s+)?(.+?)(?:\s+ab)?$/);
+  if(m){const name=m[1];const p=findPl(name);const s=findSound(name);
+    if(p&&(!s||/playlist/.test(t))){const free=p.ids.some(x=>hasAudio(byId(x)));if(!p.ids.some(x=>canPlay(byId(x))))return`Die Playlist „${esc(p.name)}“ hat noch keinen abspielbaren Sound.`;setTimeout(()=>{closeM();A[free?'freepl':'playpl'](p.id)},700);return`Ich spiele die Playlist „${esc(p.name)}“${free?' freihändig':''}.`}
+    if(s){if(!canPlay(s))return`„${esc(s.title)}“ hat noch kein Video und keine Audiodatei. Tippe auf den Namen des Sounds und verknüpfe eines von beiden.`;setTimeout(()=>{closeM();play(s.id)},700);return`Ich spiele „${esc(s.title)}“.`}
+    return`Ich habe keinen Sound und keine Playlist namens „${esc(name)}“ gefunden.`}
+  if(/wie ?viel.*(sound|lied|song|ton)|anzahl/.test(t)&&!/playlist/.test(t)){const all=S.sounds.length;if(!all)return'Du hast noch keine Sounds. Füge oben auf Start einen TikTok-Link ein.';
+    const fr=S.sounds.filter(hasAudio).length,fv=S.sounds.filter(s=>s.fav).length,no=S.sounds.filter(s=>!canPlay(s)).length;
+    return`Du hast <b>${plural(all,'Sound','Sounds')}</b>.<br>• ${fr} davon freihändig (mit Audiodatei)<br>• ${fv} Favoriten${no?`<br>• ${no} noch ohne Video oder Audiodatei`:''}`}
+  if(/playlist/.test(t)&&/(welche|meine|wie ?viel|zeig|liste|alle)/.test(t)){if(!S.pls.length)return'Du hast noch keine Playlists. <button class="lnk" data-act="newpl">Jetzt eine anlegen</button>';return`Du hast ${plural(S.pls.length,'Playlist','Playlists')}:<br>${lst(S.pls.map(p=>`${p.name} (${p.ids.length})`))}`}
+  if(/favorit/.test(t)&&/(welche|meine|wie ?viel|zeig|liste|alle)/.test(t)){const f=S.sounds.filter(s=>s.fav);if(!f.length)return'Du hast noch keine Favoriten. Tippe beim Sound auf das Herz.';return`Deine Favoriten:<br>${lst(f.slice(0,30).map(s=>s.title))}${f.length>30?'<br>…':''}`}
+  if(/(welche|zeig).*(ohne|kein).*(video|audio|datei)|nicht abspielbar/.test(t)){const f=S.sounds.filter(s=>!canPlay(s));return f.length?`Noch nicht abspielbar:<br>${lst(f.slice(0,30).map(s=>s.title))}`:'Alle deine Sounds sind abspielbar.'}
+  if(/(welche|zeig).*freihaendig/.test(t)){const f=S.sounds.filter(hasAudio);return f.length?`Freihändig abspielbar:<br>${lst(f.slice(0,30).map(s=>s.title))}`:'Noch kein Sound hat eine Audiodatei. Frag mich „Was ist Freihändig?“.'}
+  if(/was (laeuft|spielt)|welcher sound (laeuft|spielt)|gerade/.test(t)){const s=cur&&byId(cur);return s?`Gerade läuft „${esc(s.title)}“${mode==='audio'?' (freihändig)':''}.`:'Gerade läuft nichts.'}
+  if(/^(zuletzt|neueste?|letzte)|zuletzt hinzu/.test(t)){const f=[...S.sounds].sort((a,b)=>String(b.added).localeCompare(String(a.added))).slice(0,5);return f.length?`Zuletzt hinzugefügt:<br>${lst(f.map(s=>s.title+' – '+fdate(s.added)))}`:'Du hast noch keine Sounds.'}
+  m=t.match(/^(?:suche?|such nach|finde?|zeig mir|zeige)\s+(?:nach\s+)?(.+)$/);
+  if(m&&!/playlist|favorit/.test(t)){q=raw.replace(/^\s*\S+\s+(nach\s+|mir\s+)?/i,'').trim();flt='all';setTimeout(()=>{closeM();location.hash==='#start'||location.hash===''?render(true):location.hash='start';setTimeout(()=>{const i=$('#q');if(i){i.value=q;paintList();syncRows()}},50)},700);return`Ich suche auf Start nach „${esc(q)}“.`}
+  const qt=toks(raw);if(!qt.length)return null;
+  let best=null,bs=0;
+  for(const e of KB){let sc=0;for(const w of qt){if(e.t.includes(w))sc+=w.length>3?2:1;else{const h=e.t.find(k=>k.length>=4&&w.length>=4&&(k.startsWith(w)||w.startsWith(k)));if(h)sc+=Math.min(h.length,w.length)>=5?2:1.5}}
+    if(sc>bs){bs=sc;best=e}}
+  return bs>=2?best.a():null;
+}
+let chatLog=[];
+function chatSheet(){
+  openM(`<div class="chat"><div class="mhead"><div><h2>Hilfe-Chat</h2><p class="small mute">Eingebaute Hilfe, keine KI. Läuft nur auf deinem Gerät.</p></div>${xb}</div>
+  <div class="msgs" id="msgs" role="log" aria-live="polite"></div><div class="sugg" id="sugg"></div>
+  <form class="chatf" id="chatf"><input class="inp" id="chatin" placeholder="Frag etwas …" aria-label="Frage" autocomplete="off" enterkeyhint="send"><button class="btn cream" aria-label="Senden">${ic('send')}</button></form></div>`,el=>{
+    const box=el.querySelector('#msgs'),inp=el.querySelector('#chatin');
+    const add=(who,html)=>{chatLog.push([who,html]);const d=document.createElement('div');d.className='msg '+who;d.innerHTML=html;box.appendChild(d);box.scrollTop=box.scrollHeight};
+    const chips=list=>{el.querySelector('#sugg').innerHTML=list.map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join('');el.querySelectorAll('#sugg .chip').forEach(b=>b.onclick=()=>ask(b.textContent))};
+    const ask=text=>{text=text.trim();if(!text)return;add('me',esc(text));inp.value='';
+      const a=botAnswer(text);setTimeout(()=>{if(a){add('bot',a);chips([])}else{add('bot','Dazu weiß ich leider nichts. Ich kenne mich nur mit SpotiTok aus. Probier eine dieser Fragen:');chips(CHIPS)}},250)};
+    if(!chatLog.length)add('bot','Hi! Ich bin der Hilfe-Chat von SpotiTok. Frag mich, wie etwas funktioniert, oder sag zum Beispiel „Spiel …“ oder „Wie viele Sounds habe ich?“.');
+    else{const old=chatLog;chatLog=[];old.forEach(([w,h])=>add(w,h))}
+    chips(chatLog.length<2?CHIPS:[]);
+    el.querySelector('#chatf').onsubmit=e=>{e.preventDefault();ask(inp.value)};
+    setTimeout(()=>{box.scrollTop=box.scrollHeight},0);
+  });
+}
+
 const A={
   play:id=>play(id),detail:id=>detail(id),close:()=>closeM(),
   fav:id=>{const s=byId(id);if(!s)return;s.fav=!s.fav;refresh()},
   flt:(id,b)=>{flt=b.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.f===flt));paintList();syncRows()},
-  more:()=>moreSheet(),how:()=>howSheet(),
+  more:()=>moreSheet(),how:()=>howSheet(),chat:()=>chatSheet(),
   newpl:()=>plForm(),renpl:id=>plForm(plById(id)),addto:id=>addTo(id),
   playpl:id=>{const p=plById(id);const f=p&&p.ids.find(x=>canPlay(byId(x)));if(f){cur=null;play(f,p.ids)}},
   freepl:id=>{const p=plById(id);const ids=p?p.ids.filter(x=>hasAudio(byId(x))):[];if(ids.length){cur=null;playAudio(byId(ids[0]),ids)}},
