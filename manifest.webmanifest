@@ -1,6 +1,6 @@
 {
-  "name": "Soundfach",
-  "short_name": "Soundfach",
+  "name": "SpotiTok",
+  "short_name": "SpotiTok",
   "description": "Deine TikTok-Sounds an einem Ort",
   "start_url": "./",
   "scope": "./",

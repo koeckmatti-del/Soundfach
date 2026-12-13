@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Soundfach</title>
+<title>SpotiTok</title>
 <meta name="description" content="Deine TikTok-Sounds an einem Ort: speichern, in Playlists ordnen und direkt abspielen.">
 <meta name="theme-color" content="#12203d">
 <link rel="manifest" href="manifest.webmanifest">
@@ -362,7 +362,7 @@ function row(s){const p=canPlay(s);return`<div class="row${cur===s.id?' on':''}"
 const emptyArt=`<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="14" width="60" height="60" rx="12" fill="#23365d"/><circle cx="40" cy="44" r="18" fill="#f4ead5"/><circle cx="40" cy="44" r="4" fill="#12203d"/><rect x="50" y="6" width="60" height="60" rx="12" fill="#1a2a4c" stroke="#f4ead5" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M80 28v16M72 36h16" stroke="#f4ead5" stroke-width="3" stroke-linecap="round"/></svg>`;
 function vStart(){
   const hr=new Date().getHours();const greet=hr<5?'Gute Nacht':hr<11?'Guten Morgen':hr<18?'Guten Tag':'Guten Abend';
-  return`<div class="top"><div class="brandrow"><div class="brand">${LOGO}Soundfach</div>${S.sounds.length?`<button class="btn${sel?' cream':''} selbtn" data-act="selmode">${sel?'Abbrechen':'Auswählen'}</button>`:''}</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
+  return`<div class="top"><div class="brandrow"><div class="brand">${LOGO}SpotiTok</div>${S.sounds.length?`<button class="btn${sel?' cream':''} selbtn" data-act="selmode">${sel?'Abbrechen':'Auswählen'}</button>`:''}</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
   <form class="add" id="addf"><input id="link" type="url" inputmode="url" placeholder="TikTok-Link einfügen" aria-label="TikTok-Link" autocomplete="off"><button class="btn pri" id="addb" aria-label="Hinzufügen">${ic('plus')}<span class="hl">Hinzufügen</span></button></form>
   <div id="aerr"></div>
   <div class="links"><button class="lnk" data-act="how">So funktioniert das Abspielen</button><button class="lnk" data-act="more">Mehrere Links oder Datenexport</button>${S.sounds.length?'<button class="lnk" data-act="amap">Audiodateien zuordnen</button>':''}</div></div>
@@ -433,7 +433,7 @@ function ask(title,text,ok){return new Promise(res=>openM(`<h2>${title}</h2><p c
 
 function reviewSheet(items){
   const live=items.map(x=>({...x,artist:x.artist||'',videoText:x.videoText||x.video||''}));
-  openM(`<div class="mhead"><h2>${live.length===1?'Sound hinzufügen':plural(live.length,'Sound','Sounds')+' hinzufügen'}</h2>${xb}</div><form id="rf"><div>${live.map((it,i)=>`<div class="pv"><input class="inp" data-i="${i}" data-k="title" value="${esc(it.title||'')}" placeholder="Name des Sounds" aria-label="Name des Sounds"${i===0?' autofocus':''}><input class="inp a" data-i="${i}" data-k="artist" value="${esc(it.artist)}" placeholder="Ersteller" aria-label="Ersteller"><button type="button" class="ib" data-rm="${i}" aria-label="Entfernen">${ic('x')}</button><input class="inp vid" data-i="${i}" data-k="videoText" value="${esc(it.videoText)}" placeholder="Video-Link zum Abspielen (…/video/…)" aria-label="Video-Link zum Abspielen"><p class="meta">${it.vid?'<span class="ok">Spielt direkt in Soundfach.</span> ':''}${esc(it.note||'')}</p></div>`).join('')}</div>
+  openM(`<div class="mhead"><h2>${live.length===1?'Sound hinzufügen':plural(live.length,'Sound','Sounds')+' hinzufügen'}</h2>${xb}</div><form id="rf"><div>${live.map((it,i)=>`<div class="pv"><input class="inp" data-i="${i}" data-k="title" value="${esc(it.title||'')}" placeholder="Name des Sounds" aria-label="Name des Sounds"${i===0?' autofocus':''}><input class="inp a" data-i="${i}" data-k="artist" value="${esc(it.artist)}" placeholder="Ersteller" aria-label="Ersteller"><button type="button" class="ib" data-rm="${i}" aria-label="Entfernen">${ic('x')}</button><input class="inp vid" data-i="${i}" data-k="videoText" value="${esc(it.videoText)}" placeholder="Video-Link zum Abspielen (…/video/…)" aria-label="Video-Link zum Abspielen"><p class="meta">${it.vid?'<span class="ok">Spielt direkt in SpotiTok.</span> ':''}${esc(it.note||'')}</p></div>`).join('')}</div>
   <div class="mfoot"><button type="button" class="btn" data-act="close">Abbrechen</button><button class="btn cream" id="rfok">Hinzufügen</button></div></form>`,el=>{
     el.querySelectorAll('[data-k]').forEach(inp=>inp.oninput=()=>live[inp.dataset.i][inp.dataset.k]=inp.value);
     el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{live[b.dataset.rm].skip=true;b.closest('.pv').remove()});
@@ -445,7 +445,7 @@ function reviewSheet(items){
   });
 }
 function howSheet(){openM(`<div class="mhead"><h2>So funktioniert das Abspielen</h2>${xb}</div>
-  <p>Soundfach spielt Sounds über den <b>offiziellen TikTok-Player</b>. Den gibt es nur für Videos, nicht für einzelne Sounds. Deshalb braucht jeder Sound ein Video, in dem er läuft.</p>
+  <p>SpotiTok spielt Sounds über den <b>offiziellen TikTok-Player</b>. Den gibt es nur für Videos, nicht für einzelne Sounds. Deshalb braucht jeder Sound ein Video, in dem er läuft.</p>
   <div class="box" style="margin-top:14px"><div><b>1.</b> In TikTok den Sound öffnen und ein Video wählen, das ihn verwendet (oder dein gespeichertes Video).<br><b>2.</b> Teilen → Link kopieren.<br><b>3.</b> Hier oben einfügen und den Namen des Sounds eintragen.</div></div>
   <p style="margin-top:14px"><b>Freihändig:</b> Hängst du bei einem Sound eine eigene Audiodatei an, läuft er ohne Antippen mit Ton, auch bei gesperrtem Bildschirm, und du kannst mit den AirPods weiterspringen.</p>
   <p class="note">Ein reiner Sound-Link (…/music/…) wird gespeichert, spielt aber erst, wenn du ein Video verknüpfst. TikTok-Audio wird nicht heruntergeladen. Eine direkte Verbindung zu deinem TikTok-Konto gibt es nicht, weil TikTok dafür keine Schnittstelle für gespeicherte Sounds anbietet.</p>
@@ -473,7 +473,7 @@ function detail(id){
   openM(`<div class="mhead"><h2>Sound</h2>${xb}</div><form id="df">
   <div class="field"><label for="dt">Name</label><input class="inp" id="dt" required maxlength="120" value="${esc(s.title)}"></div>
   <div class="field"><label for="da">Ersteller</label><input class="inp" id="da" maxlength="80" value="${esc(s.artist)}" placeholder="Unbekannt"></div>
-  <div class="field"><label for="dv">Video zum Abspielen</label><input class="inp" id="dv" type="url" value="${esc(s.video)}" placeholder="https://www.tiktok.com/@…/video/…"${s.vid?'':' autofocus'}><small>${s.vid?'Verknüpft. Der Sound spielt direkt in Soundfach.':'Kopiere in TikTok den Link eines Videos, das diesen Sound verwendet.'}</small></div>
+  <div class="field"><label for="dv">Video zum Abspielen</label><input class="inp" id="dv" type="url" value="${esc(s.video)}" placeholder="https://www.tiktok.com/@…/video/…"${s.vid?'':' autofocus'}><small>${s.vid?'Verknüpft. Der Sound spielt direkt in SpotiTok.':'Kopiere in TikTok den Link eines Videos, das diesen Sound verwendet.'}</small></div>
   <div class="field"><label>Freihändig (eigene Audiodatei)</label><div class="box"><div>${s.audio?(fileURL[s.id]?'<b>'+esc(s.aname||'Datei')+'</b><br>Läuft durchgehend mit Ton, mit AirPods steuerbar und bei gesperrtem Bildschirm.':'Die Datei fehlt auf diesem Gerät. Bitte erneut hinzufügen.'):'Füge ein Lied oder ein in TikTok gespeichertes Video hinzu (nur der Ton wird abgespielt). Dann läuft der Sound ohne Antippen, auch mit gesperrtem Bildschirm.'}</div><span class="btn upl">${s.audio?'Ersetzen':'Audiodatei hinzufügen'}<input type="file" id="dau" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.mp4,.mov" aria-label="Audiodatei hinzufügen"></span>${s.audio?'<button type="button" class="btn danger" id="darm">Entfernen</button>':''}</div></div>
   ${s.audio?`<div class="field"><label for="dtrim">Ende überspringen</label><select class="inp" id="dtrim">${[0,1,2,3,4,5,6].map(v=>`<option value="${v}"${(s.trimEnd||0)===v?' selected':''}>${v?v+' Sekunden':'Nichts überspringen'}</option>`).join('')}</select><small>Bei gespeicherten TikTok-Videos sind 5 Sekunden eingestellt, damit der Abspann mit Logo und Jingle sicher wegfällt.</small></div>`:''}
   <div class="field"><label for="du">Sound-Link (optional)</label><input class="inp" id="du" type="url" value="${esc(s.url)}" placeholder="https://www.tiktok.com/music/…"></div>
@@ -545,7 +545,7 @@ function playAudio(s,q){
   mode='audio';cur=s.id;Q=q.length?q:[s.id];if(!Q.includes(s.id))Q=[s.id];
   au.src=fileURL[s.id];applyRate();au.play().catch(()=>toast('Tippe auf Play, um zu starten'));
   FB.hidden=false;document.body.classList.add('has-free');paintFree();syncRows();
-  if(MSN){try{MSN.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Soundfach',album:'Soundfach',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
+  if(MSN){try{MSN.metadata=new MediaMetadata({title:s.title,artist:s.artist||'SpotiTok',album:'SpotiTok',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]})}catch(e){}}
 }
 function stopAudio(keepCur){au.pause();au.removeAttribute('src');au.load();FB.hidden=true;document.body.classList.remove('has-free');if(!keepCur){cur=null;mode=''}if(MSN)try{MSN.playbackState='none'}catch(e){}syncRows()}
 function paintFree(){const s=byId(cur);if(!s||mode!=='audio')return;$('#fcov').innerHTML=cover(s.id);$('#ftitle').textContent=s.title;$('#fartist').textContent=(s.artist||'Unbekannt')+(Q.length>1?' · '+(Q.indexOf(cur)+1)+' von '+Q.length:'');$('#fpp').innerHTML=ic(au.paused?'play':'pause');$('#fprev').style.visibility=$('#fnext').style.visibility=Q.length>1?'':'hidden'}
@@ -575,7 +575,7 @@ $('#fpp').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};$('#fprev')
 /* assign many audio files at once, matched by name */
 function amapSheet(pid){
   const p=pid&&plById(pid);const pool=p?p.ids.map(byId).filter(Boolean):S.sounds;
-  openM(`<div class="mhead"><h2>Audiodateien zuordnen</h2>${xb}</div><p class="mute small">Wähle mehrere Lieder auf einmal. Soundfach ordnet sie anhand des Namens deinen Sounds${p?' in „'+esc(p.name)+'“':''} zu; du kannst jede Zuordnung ändern.</p>
+  openM(`<div class="mhead"><h2>Audiodateien zuordnen</h2>${xb}</div><p class="mute small">Wähle mehrere Lieder auf einmal. SpotiTok ordnet sie anhand des Namens deinen Sounds${p?' in „'+esc(p.name)+'“':''} zu; du kannst jede Zuordnung ändern.</p>
   <div class="mfoot" style="justify-content:flex-start"><span class="btn cream upl">Dateien wählen<input type="file" id="amf" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.mp4,.mov"></span></div><div id="aml"></div>`,el=>{
     el.querySelector('#amf').onchange=e=>{
       const files=[...e.target.files];if(!files.length)return;const used=new Set();
