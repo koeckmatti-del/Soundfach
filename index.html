@@ -204,6 +204,21 @@ body.has-mini .toast{bottom:160px}body.has-free .toast{bottom:200px}.toast butto
 .row.dragging{background:var(--card2);box-shadow:0 12px 30px -8px rgb(0 0 0/.6);position:relative;z-index:2;transform:scale(1.02)}
 .row.ed{grid-template-columns:52px minmax(0,1fr) 44px}
 .row.ed .cov{pointer-events:none}
+.brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brandrow .brand{margin:0}
+.selbtn{min-height:40px;padding:0 16px;font-size:14px}
+.row.pick{grid-template-columns:52px minmax(0,1fr) 44px;cursor:pointer}
+.row.pick .cov,.row.pick .tx{pointer-events:none}
+.ck2{width:26px;height:26px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;justify-self:center;color:var(--bg)}
+.row.sel{background:var(--card2)}
+.row.sel .ck2{background:var(--cream);border-color:var(--cream)}
+.ck2 .i{width:16px;height:16px;stroke-width:3;opacity:0}
+.row.sel .ck2 .i{opacity:1}
+.selbar{position:fixed;z-index:41;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));max-width:744px;margin:0 auto;border-radius:16px;background:var(--cream);color:var(--bg);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;box-shadow:0 12px 30px -10px rgb(0 0 0/.6)}
+.selbar[hidden]{display:none}
+.selbar b{flex:1;font-weight:700;white-space:nowrap}
+.selbar .lnk2{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline;min-height:44px;padding:0 8px;white-space:nowrap}
+.selbar .btn.pri[disabled]{opacity:.4;cursor:not-allowed}
 .rows.editing{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .rows.editing *{-webkit-user-drag:none}
 .fbar .seek span:last-child{text-align:right}
@@ -240,6 +255,7 @@ body.has-mini .toast{bottom:160px}body.has-free .toast{bottom:200px}.toast butto
   <p class="hint">Wiedergabe über den offiziellen TikTok-Player. Der Ton wird automatisch eingeschaltet. Blockiert dein Browser das, tippe auf „Ton einschalten“.</p>
 </div>
 
+<div class="selbar" id="selbar" hidden role="toolbar" aria-label="Auswahl"><b id="selcount">0 ausgewählt</b><button class="lnk2" id="selall">Alle</button><button class="btn pri" id="selmake">Neue Playlist</button></div>
 <div class="fbar" id="fbar" hidden aria-label="Freihändig-Player">
   <span class="cov" id="fcov"></span>
   <div><b id="ftitle"></b><span class="a" id="fartist"></span></div>
@@ -278,6 +294,7 @@ x:'<path d="M6 6l12 12M18 6 6 18"/>',
 back:'<path d="M15 5l-7 7 7 7"/>',
 down:'<path d="M6 9l6 6 6-6"/>',
 up:'<path d="M6 15l6-6 6 6"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
 grip:'<circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><circle cx="9" cy="12" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="9" cy="18" r="1.6" fill="currentColor"/><circle cx="15" cy="18" r="1.6" fill="currentColor"/>',
 link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
@@ -345,18 +362,21 @@ function row(s){const p=canPlay(s);return`<div class="row${cur===s.id?' on':''}"
 const emptyArt=`<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="14" width="60" height="60" rx="12" fill="#23365d"/><circle cx="40" cy="44" r="18" fill="#f4ead5"/><circle cx="40" cy="44" r="4" fill="#12203d"/><rect x="50" y="6" width="60" height="60" rx="12" fill="#1a2a4c" stroke="#f4ead5" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M80 28v16M72 36h16" stroke="#f4ead5" stroke-width="3" stroke-linecap="round"/></svg>`;
 function vStart(){
   const hr=new Date().getHours();const greet=hr<5?'Gute Nacht':hr<11?'Guten Morgen':hr<18?'Guten Tag':'Guten Abend';
-  return`<div class="top"><div class="brand">${LOGO}Soundfach</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
+  return`<div class="top"><div class="brandrow"><div class="brand">${LOGO}Soundfach</div>${S.sounds.length?`<button class="btn${sel?' cream':''} selbtn" data-act="selmode">${sel?'Abbrechen':'Auswählen'}</button>`:''}</div><h1>${greet}</h1><p class="mute">${S.sounds.length?plural(S.sounds.length,'Sound','Sounds')+' gespeichert':'Deine TikTok-Sounds an einem Ort.'}</p>
   <form class="add" id="addf"><input id="link" type="url" inputmode="url" placeholder="TikTok-Link einfügen" aria-label="TikTok-Link" autocomplete="off"><button class="btn pri" id="addb" aria-label="Hinzufügen">${ic('plus')}<span class="hl">Hinzufügen</span></button></form>
   <div id="aerr"></div>
   <div class="links"><button class="lnk" data-act="how">So funktioniert das Abspielen</button><button class="lnk" data-act="more">Mehrere Links oder Datenexport</button>${S.sounds.length?'<button class="lnk" data-act="amap">Audiodateien zuordnen</button>':''}</div></div>
   ${S.sounds.length?`<div class="bar"><div class="chips"><button class="chip${flt==='all'?' on':''}" data-act="flt" data-f="all">Alle</button><button class="chip${flt==='fav'?' on':''}" data-act="flt" data-f="fav">Favoriten</button></div><label class="search">${ic('search')}<input id="q" type="search" placeholder="Suchen" value="${esc(q)}" aria-label="Sounds durchsuchen"></label></div><div id="list"></div>`
   :`<div class="empty">${emptyArt}<h2>Noch keine Sounds</h2><p class="mute">Öffne in TikTok ein Video mit dem Sound, tippe auf Teilen → Link kopieren und füge den Link oben ein. Dann spielt der Sound direkt hier.</p></div>`}`;
 }
+let sel=null;
+function rowPick(s){const on=sel&&sel.has(s.id);return`<div class="row pick${on?' sel':''}" data-id="${s.id}" data-act="pick" role="checkbox" aria-checked="${!!on}" tabindex="0"><span class="cov">${cover(s.id)}</span><div class="tx"><b>${esc(s.title)}</b><span>${esc(s.artist||'Unbekannt')}</span></div><span class="ck2">${ic('check')}</span></div>`}
+function paintSel(){const bar=$('#selbar');bar.hidden=!sel;if(!sel)return;const n=sel.size;$('#selcount').textContent=n===1?'1 ausgewählt':n+' ausgewählt';$('#selmake').disabled=!n;$('#selall').textContent=lastQueue.length&&lastQueue.every(x=>sel.has(x))?'Keine':'Alle'}
 function paintList(){
   const el=$('#list');if(!el)return;const toks=norm(q).split(/\s+/).filter(Boolean);
   const l=S.sounds.filter(s=>(flt!=='fav'||s.fav)&&toks.every(t=>norm(s.title+' '+s.artist).includes(t))).sort((a,b)=>b.added.localeCompare(a.added));
   lastQueue=l.map(s=>s.id);
-  el.innerHTML=l.length?`<p class="count">${plural(l.length,'Sound','Sounds')}</p><div class="rows">${l.map(row).join('')}</div>`:`<p class="mute" style="padding:24px 6px">${flt==='fav'&&!q?'Noch keine Favoriten. Tippe bei einem Sound auf das Herz.':'Keine Treffer.'}</p>`;
+  el.innerHTML=l.length?`<p class="count">${plural(l.length,'Sound','Sounds')}</p><div class="rows">${l.map(sel?rowPick:row).join('')}</div>`:`<p class="mute" style="padding:24px 6px">${flt==='fav'&&!q?'Noch keine Favoriten. Tippe bei einem Sound auf das Herz.':'Keine Treffer.'}</p>`;
 }
 function vPlaylists(){
   return`<div class="top"><h1>Playlists</h1><p class="mute">${S.pls.length?plural(S.pls.length,'Playlist','Playlists'):'Ordne deine Sounds in eigene Playlists.'}</p></div>
@@ -374,8 +394,9 @@ function render(keep){
   const r=route(),tab=r.v==='start'?'start':'playlists',y=scrollY;
   $('#tabs').innerHTML=[['start','Start','home'],['playlists','Playlists','pl']].map(t=>`<a href="#${t[0]}" class="${tab===t[0]?'on':''}"${tab===t[0]?' aria-current="page"':''}>${ic(t[2])}${t[1]}</a>`).join('');
   $('#main').innerHTML=`<div class="view"${keep?' style="animation:none"':''}>${r.v==='start'?vStart():r.v==='playlists'?vPlaylists():vPlaylist(r.id)}</div>`;
+  if(r.v!=='start')sel=null;
   if(r.v==='pl'&&reorder)bindDrag(r.id);
-  if(r.v==='start'){paintList();$('#addf').onsubmit=e=>{e.preventDefault();addFromText($('#link').value)}}
+  if(r.v==='start'){paintList();paintSel();$('#addf').onsubmit=e=>{e.preventDefault();addFromText($('#link').value)}}
   if(keep)scrollTo(0,y);
 }
 const refresh=()=>{save();render(true)};
@@ -479,6 +500,13 @@ function plForm(p){openM(`<div class="mhead"><h2>${p?'Playlist umbenennen':'Neue
 function addTo(pid){const p=plById(pid);if(!p)return;
   openM(`<div class="mhead"><h2>Sounds hinzufügen</h2>${xb}</div><div class="checks" style="max-height:50vh">${S.sounds.map(s=>`<label class="ck"><input type="checkbox" value="${s.id}"${p.ids.includes(s.id)?' checked':''}><span class="cov">${cover(s.id)}</span><span><b>${esc(s.title)}</b><small>${esc(s.artist||'Unbekannt')}</small></span></label>`).join('')}</div><div class="mfoot"><button class="btn cream" data-act="close">Fertig</button></div>`,el=>
   el.querySelectorAll('.ck input').forEach(cb=>cb.onchange=()=>{if(cb.checked){if(!p.ids.includes(cb.value))p.ids.push(cb.value)}else p.ids=p.ids.filter(x=>x!==cb.value);refresh()}))}
+
+/* pick sounds on Start and turn them into a new playlist */
+$('#selall').onclick=()=>{if(!sel)return;const all=lastQueue.every(x=>sel.has(x));lastQueue.forEach(x=>all?sel.delete(x):sel.add(x));paintList();paintSel()};
+$('#selmake').onclick=()=>{if(!sel||!sel.size)return;const ids=lastQueue.filter(x=>sel.has(x));
+  openM(`<div class="mhead"><h2>Neue Playlist</h2>${xb}</div><form id="spf"><p class="mute small" style="margin-bottom:12px">${ids.length===1?'1 Sound':ids.length+' Sounds'} kommen in die neue Playlist.</p><div class="field"><label for="spn">Name</label><input class="inp" id="spn" required maxlength="60" placeholder="z. B. Training" autofocus></div><div class="mfoot"><button type="button" class="btn" data-act="close">Abbrechen</button><button class="btn cream">Erstellen</button></div></form>`,el=>{
+    el.querySelector('#spf').onsubmit=e=>{e.preventDefault();const n=el.querySelector('#spn').value.trim();if(!n)return;const np={id:uid('p'),name:n,ids};S.pls.push(np);save();sel=null;$('#selbar').hidden=true;closeM();location.hash='playlist-'+np.id;toast('Playlist „'+n+'“ erstellt')}})};
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('.row.pick');if(r&&(e.key===' '||e.key==='Enter')){e.preventDefault();A.pick(r.dataset.id,r)}});
 
 /* reorder sounds in a playlist by dragging the grip */
 function saveOrder(pid){const p=plById(pid);const list=$('#plrows');if(!p||!list)return;const ids=[...list.querySelectorAll('.row')].map(r=>r.dataset.id);const rest=p.ids.filter(x=>!ids.includes(x));p.ids=[...ids,...rest];save()}
@@ -611,12 +639,14 @@ const A={
   freepl:id=>{const p=plById(id);const ids=p?p.ids.filter(x=>hasAudio(byId(x))):[];if(ids.length){cur=null;playAudio(byId(ids[0]),ids)}},
   amap:id=>amapSheet(id),
   reorder:()=>{reorder=!reorder;render(true)},
+  selmode:()=>{sel=sel?null:new Set();render(true);paintSel();if(!sel)$('#selbar').hidden=true},
+  pick:(id,b)=>{if(!sel)return;sel.has(id)?sel.delete(id):sel.add(id);b.classList.toggle('sel',sel.has(id));b.setAttribute('aria-checked',sel.has(id));paintSel()},
   delpl:async id=>{const p=plById(id);if(!p)return;if(await ask('Playlist löschen?',`„${esc(p.name)}“ wird gelöscht. Die Sounds bleiben erhalten.`,'Löschen')){S.pls=S.pls.filter(x=>x!==p);save();location.hash='playlists'}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!A[b.dataset.act])return;if(b.tagName==='BUTTON')e.preventDefault();A[b.dataset.act](b.dataset.id,b)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;paintList();syncRows()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!M.hidden)closeM();else if(ST.classList.contains('full')&&!ST.hidden)setMode('mini')}});
-addEventListener('hashchange',()=>{closeM();reorder=false;if(!ST.hidden&&ST.classList.contains('full')&&innerWidth<1100)setMode('mini');render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{closeM();reorder=false;sel=null;$('#selbar').hidden=true;if(!ST.hidden&&ST.classList.contains('full')&&innerWidth<1100)setMode('mini');render();scrollTo(0,0)});
 
 /* a link shared to the page as ?url=… or ?text=… (for a later installable app) */
 const sp=new URLSearchParams(location.search);const shared=sp.get('url')||sp.get('text');
